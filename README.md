@@ -1,2 +1,5 @@
 # P3
-A Simple Shell
+Jennifer Lee(dl1317)
+
+Test Plan:
+
