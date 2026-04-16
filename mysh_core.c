@@ -132,7 +132,6 @@ static int is_special(char c) { return c == '>' || c == '<' || c == '|'; }
 
 static void strip_comment(char *line)
 {
-    int in_word = 0;
     for (char *p = line; *p; p++) {
         if (*p == '#') { *p = '\0'; return; }
     }
@@ -146,23 +145,49 @@ static int tokenize(char *line, char *tokens[], int max)
     int n = 0;
     char *p = line;
     while (*p) {
-        /* skip whitespace */
+        /* 1. Skip whitespace */
         while (*p == ' ' || *p == '\t') p++;
         if (*p == '\0') break;
 
-        if (is_special(*p)) {
-            if (n >= max) return -1;
-            tokens[n++] = p;
-            char *start = p;
-            p++;
+        /* 2. Check for overflow */
+        if (n >= max) return -1;
 
-            char save = *p; *p = '\0';
-            (void)save; 
+        if (is_special(*p)) {
+            /* 3. Handle special characters (>, <, |) */
+            tokens[n++] = p;
+            char *special_char_ptr = p;
+            p++; 
+            /* Null-terminate the special char so it's a 1-character string */
+            if (*p && (*p == ' ' || *p == '\t' || !is_special(*p))) {
+                /* If the next char is a space or start of a word, terminate here */
+                *special_char_ptr = *special_char_ptr; // Just a placeholder
+            }
+            /* We must null-terminate the operator to separate it from the next word */
+            char next = *p;
+            *p = '\0'; 
+            if (next != '\0') p++; // Move to next char if not at end
+            
+            /* Re-adjust p to the actual next start of a word if we jumped over a space */
+            if (next == ' ' || next == '\t') {
+                while (*p == ' ' || *p == '\t') p++;
+            } else if (next != '\0') {
+                /* If there was no space (e.g., ">file"), we need to back up 
+                   so the next loop iteration picks up the "f" */
+                p--; 
+                *p = next; 
+            }
         } else {
-            if (n >= max) return -1;
+            /* 4. Handle regular words */
             tokens[n++] = p;
             while (*p && *p != ' ' && *p != '\t' && !is_special(*p)) p++;
-            if (*p) { *p = '\0'; p++; }
+            if (*p) {
+                char next = *p;
+                *p = '\0';
+                p++;
+                /* If we hit a special char without a space, back up so 
+                   the next iteration sees the special char */
+                if (is_special(next)) p--; 
+            }
         }
     }
     return n;
@@ -307,7 +332,6 @@ static void print_prompt(void)
 
     const char *home = getenv("HOME");
     char prompt[4096 + 4];
-    size_t plen;
 
     if (home && strncmp(cwd, home, strlen(home)) == 0) {
         size_t hlen = strlen(home);
