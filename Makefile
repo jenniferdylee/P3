@@ -1,7 +1,7 @@
 CC      = gcc
 CFLAGS  = -Wall -Wextra -pedantic -g -D_POSIX_C_SOURCE=200809L
 
-SRCS    = mysh_core.c mysh_pipeline.c   # add your partner's file here
+SRCS    = mysh_core.c executor.c   
 OBJS    = $(SRCS:.c=.o)
 TARGET  = mysh
 
